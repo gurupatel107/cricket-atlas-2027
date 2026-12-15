@@ -1,5 +1,7 @@
 # Cricket Atlas 2027
 
+[Open Cricket Atlas](https://gurupatel107.github.io/cricket-atlas-2027/)
+
 Explore the eight South African grounds hosting the 2027 Men's Cricket World Cup. Filter 41 fixtures by team, venue or round. Use **+** to add matches to a route. The map numbers stops in date order and saves the selection in the current browser.
 
 The [ICC schedule](https://www.icc-cricket.com/tournaments/cricketworldcup/news/fixture-schedule-announced-for-icc-men-s-cricket-world-cup-2027) is a snapshot. Super 7 teams depend on qualification. Distances are direct estimates between grounds.
