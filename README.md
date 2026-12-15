@@ -13,3 +13,9 @@ Use Node.js 24 and run `npm ci`, then `npm run dev`. For a production build use 
 With the dev server on port 5173 and Google Chrome installed, run `node check.mjs` for the Playwright checks.
 
 Map boundaries from [amCharts](https://www.amcharts.com/). Flags from [flag-icons](https://github.com/lipis/flag-icons). Their license files are in public.
+
+## Travel options
+
+In **My route**, turn on **Travel options** for a transfer between consecutive matches. The browser remembers this setting and the departure date for each pair of matches. Travel lines connect venues schematically. Road lines do not follow actual roads. Paarl uses Cape Town airport and Tshwane uses Johannesburg O.R. Tambo.
+
+Nonstop labels are based on [FlightConnections](https://www.flightconnections.com/) airport route lists checked on 16 December 2026. Each label links to the origin airport's list. Refresh the pairs in travel.js as schedules change. A listed route does not guarantee operation or seats on match dates. **Check flights** opens KAYAK with a one-way search for the chosen airports and date.

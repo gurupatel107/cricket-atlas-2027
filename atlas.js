@@ -73,7 +73,7 @@ export function atlas(canvas){
  scene.add(arcs)
  function clear(){arcs.children.forEach(m=>{m.geometry.dispose();m.material.dispose()});arcs.clear()}
  return {
- draw({w,h,x,y,s},route){
+ draw({w,h,x,y,s},route,legs){
  const ratio=Math.min(devicePixelRatio,2)
  clear()
  const ctx=!gl&&canvas.getContext('2d')
@@ -93,11 +93,29 @@ export function atlas(canvas){
  }
  const [a,b]=center(route[i].v),[d,e]=center(v)
  if(a===d&&b===e)return
+ const air=['direct','connection'].includes(legs[i]?.type)
  const cx=(a+d)/2+(e-b)*.22,cy=(b+e)/2-(d-a)*.22
  const curve=new T.QuadraticBezierCurve3(new T.Vector3(a,-b,4),new T.Vector3(cx,-cy,75),new T.Vector3(d,-e,4))
- for(const [width,color] of [[6,'#365845'],[3.5,'#ffcf47']]){
- if(ctx){ctx.beginPath();ctx.moveTo(a,b);ctx.quadraticCurveTo(cx,cy,d,e);ctx.strokeStyle=color;ctx.lineWidth=width/s;ctx.stroke()}
- else arcs.add(new T.Mesh(new T.TubeGeometry(curve,64,width/2/s,8),new T.MeshBasicMaterial({color,depthTest:false})))
+ for(const [width,color] of [[6,'#163f42'],[3.5,air?'#e2ffff':'#ffcf47']]){
+ if(ctx){ctx.setLineDash(air?[9/s,5/s]:[]);ctx.beginPath();ctx.moveTo(a,b);ctx.quadraticCurveTo(cx,cy,d,e);ctx.strokeStyle=color;ctx.lineWidth=width/s;ctx.stroke()}
+ else {
+ const tube=new T.TubeGeometry(curve,64,width/2/s,8)
+ const material=new T.MeshBasicMaterial({color,depthTest:false})
+ if(air){
+ // Tube UVs run from 0 to 1 along the curve. Keep dashes constant in screen pixels.
+ const uv=tube.getAttribute('uv')
+ const length=curve.getLength()*s
+ for(let n=0;n<uv.count;n++)uv.setX(n,uv.getX(n)*length)
+ material.onBeforeCompile=shader=>{
+ shader.defines={...shader.defines,USE_UV:''}
+ shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',
+  'if (mod(vUv.x,14.0)>9.0) discard;')
+ }
+ }
+ const mesh=new T.Mesh(tube,material)
+ mesh.renderOrder=width===6?1:2
+ arcs.add(mesh)
+ }
  }
  })
  if(gl)renderer.render(scene,camera)

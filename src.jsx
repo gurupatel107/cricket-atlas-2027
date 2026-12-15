@@ -5,6 +5,8 @@ import '@fontsource-variable/manrope'
 import '@fontsource-variable/space-grotesk'
 import './style.css'
 import {games,teams,venues,source} from './data'
+import {Travel} from './Travel.jsx'
+import {leg} from './travel.js'
 import {atlas,points} from './atlas'
 
 function Stadium(){return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round"><ellipse cx="12" cy="11" rx="10" ry="4"/><path d="M2 11l2 7q8 5 16 0l2-7M8 15l1 5m7-5-1 5M6 7V3l3 1M17 7V3l3 1"/></svg>}
@@ -13,11 +15,11 @@ function distance(a,b){
  const [,,x,y]=venues[a.v],[,,u,v]=venues[b.v],r=Math.PI/180
  return 12742*Math.asin(Math.sqrt(Math.sin((y-v)*r/2)**2+Math.cos(y*r)*Math.cos(v*r)*Math.sin((x-u)*r/2)**2))
 }
-function MapView({route,active,choose,toggle}){
+function MapView({route,active,choose,toggle,legs,travel}){
  const canvas=useRef(),engine=useRef(),drag=useRef()
  const [size,resize]=useState([1,1]),[view,set]=useState([1,0,0])
  const [w,h]=size,[z,dx,dy]=view
- const s=Math.min(w/990,h/855)*z,x=w/2+dx,y=h*.51+dy
+ const s=Math.min(w/990,Math.max(1,h-42)/855)*z,x=w/2+dx,y=(h-42)*.51+dy
  const reset=()=>set([1,0,0])
  useLayoutEffect(()=>{
  engine.current=atlas(canvas.current)
@@ -25,7 +27,7 @@ function MapView({route,active,choose,toggle}){
  observer.observe(canvas.current.parentNode)
  return ()=>{observer.disconnect();engine.current.dispose()}
  },[])
- useLayoutEffect(()=>engine.current.draw({w,h,x,y,s},route),[w,h,x,y,s,route])
+ useLayoutEffect(()=>engine.current.draw({w,h,x,y,s},route,travel?legs:[]),[w,h,x,y,s,route,legs,travel])
  useEffect(()=>{if(active){const [u,v]=points[active.v];if(u*s+x<75||u*s+x>w-75||v*s+y<75||v*s+y>h-95)reset()}},[active])
  function zoom(f){const n=Math.min(5,Math.max(1,z*f));set(n===1?[1,0,0]:[n,dx*n/z,dy*n/z])}
  const mobile=w<600
@@ -50,10 +52,12 @@ function MapView({route,active,choose,toggle}){
  })}
  {!active&&<div className="mapTitle"><h1><Flag team="za"/> South Africa</h1><div>8 venues <b>·</b> 41 matches</div></div>}
  <div className="controls"><Navigation2 size={24} fill="white"/><button aria-label="Zoom in" onClick={()=>zoom(1.4)}><Plus/></button><button aria-label="Zoom out" onClick={()=>zoom(1/1.4)}><Minus/></button><button aria-label="Fit map" onClick={reset}><Maximize/></button></div>
- {active?<div className="detail"><div><strong>{venues[active.v][1]}</strong><p>{active.date} · {active.title}{active.stage==='Super 7'?' (seeded)':''}</p></div>
+ {active&&<div className="detail"><div><strong>{venues[active.v][1]}</strong><p>{active.date} · {active.title}{active.stage==='Super 7'?' (seeded)':''}</p></div>
  <button onClick={()=>toggle(active)}>{route.includes(active)?'Remove':'Add to route'}</button>
- <button aria-label="Close preview" onClick={()=>choose(null)}><X/></button></div>:
- <div className="legend"><i/> Venue <i/> Route stop</div>}
+ <button aria-label="Close preview" onClick={()=>choose(null)}><X/></button></div>}
+ <div className="legend"><i/> Venue <i/> Stop
+ {travel&&<><span className="air"/>Flight<span/>Road</>}
+ </div>
  <a className="credit" href="https://www.amcharts.com/" target="_blank" rel="noreferrer">amCharts</a>
  </section>
 }
@@ -66,8 +70,13 @@ function App(){
    } catch {return []}
  })
  const [trip,tab]=useState(false),[active,select]=useState(null),[team,filter]=useState(''),[venue,where]=useState(''),[stage,phase]=useState('')
+ const [travel,setTravel]=useState(()=>{
+   try{return localStorage.travel2027!=='off'}catch{return true}
+ })
+ useEffect(()=>{try{localStorage.travel2027=travel?'on':'off'}catch{}},[travel])
  // Use fixture order for the sidebar, map and saved route, including legacy selections.
  const route=React.useMemo(()=>games.filter(g=>selectedIds.includes(g.id)),[selectedIds])
+ const legs=React.useMemo(()=>route.slice(1).map((g,i)=>leg(route[i],g)),[route])
  const ids=React.useMemo(()=>route.map(g=>g.id),[route])
  const shown=trip?route:games.filter(g=>(!team||[g.a,g.b].includes(team))&&(venue===''||g.v===+venue)&&(!stage||g.stage===stage))
  const list=useRef()
@@ -83,9 +92,9 @@ function App(){
  <div className="event">Men’s Cricket World Cup <b>2027</b></div>
  <div className="dates"><CalendarDays/>7 Oct – 21 Nov 2027</div>
  <button className="routeBtn" onClick={()=>tab(!trip)}><Route/> My route <b>{ids.length}</b></button></header>
- <main><MapView {...{route,active,choose,toggle}}/>
+ <main><MapView {...{route,active,choose,toggle,travel,legs}}/>
  <aside><nav><button className={!trip?'current':''} onClick={()=>tab(false)}><CalendarDays/>Matches</button><button className={trip?'current':''} onClick={()=>tab(true)}><Route/>My route <b>{ids.length}</b></button></nav>
- {trip?<div className="summary"><b>{ids.length} stops · {Math.round(route.slice(1).reduce((t,g,i)=>t+distance(route[i],g),0)).toLocaleString()} km direct</b><small>In date order</small></div>:
+ {trip?<div className="summary"><b>{ids.length} stops · {Math.round(route.slice(1).reduce((t,g,i)=>t+distance(route[i],g),0)).toLocaleString()} km direct</b><button className="switch" role="switch" aria-checked={travel} onClick={()=>setTravel(!travel)}>Travel options <span/></button></div>:
  <div className="filters">{dropdown(team,filter,'All teams',teams)}{dropdown(venue,where,'All venues',venues.map(v=>v[0]))}{dropdown(stage,phase,'All stages',Object.fromEntries(['Group stage','Super 7','Knockouts'].map(t=>[t,t])))}</div>}
  <div className="list" ref={list}>
  {!shown.length&&<div className="empty">{trip?<Route/>:<SlidersHorizontal/>}<h3>{trip?'Plan your route':'No matching fixtures'}</h3>{trip?'Use + beside a match to add a stop.':'Try another team, venue or stage.'}<button onClick={()=>{tab(false);where('');filter('');phase('')}}>Show all matches</button></div>}
@@ -93,6 +102,7 @@ function App(){
  const selected=ids.includes(g.id)
  return <React.Fragment key={g.id}>
  {!trip&&(i===0||shown[i-1].month!==g.month)&&<h2>{g.month==='Oct'?'October':'November'} 2027 <span>{shown.filter(m=>m.month===g.month).length} matches</span></h2>}
+ {trip&&travel&&i>0&&<Travel key={route[i-1].id} index={i} info={legs[i-1]}/>}
  <article className={active===g?'focused':''}>
  {trip&&<b className="num">{i+1}</b>}
  <button className="game" onClick={()=>select(g)}>
@@ -104,7 +114,7 @@ function App(){
  <button className={'add '+(selected?'added':'')} title={(selected?'Remove ':'Add ')+g.title+' · '+g.date} onClick={()=>toggle(g)}>{trip?<X/>:selected?<Check/>:<Plus/>}</button>
  </article></React.Fragment>})}
  </div>
- <footer>South Africa only <a href={source} target="_blank" rel="noreferrer">ICC schedule <ArrowUpRight/></a></footer>
+ <footer>{trip&&travel?'Routes checked Dec 2026 · Times may change':'South Africa only'} <a href={source} target="_blank" rel="noreferrer">ICC schedule <ArrowUpRight/></a></footer>
  </aside></main></>
 }
 createRoot(document.getElementById('root')).render(<App/>)
