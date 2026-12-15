@@ -3,13 +3,14 @@ import {Plus,Minus,Maximize,X,Layers,Plane,BedDouble,Camera} from 'lucide-react'
 import {venues} from './data'
 import {airports,cities} from './travel.js'
 import {flight,mapsLink,hotelCity,read,store} from './planner'
+import {SymbolPin} from './Places.jsx'
 import {layoutLabels} from './labels'
-import {atlas,points} from './atlas'
+import {atlas,points,project} from './atlas'
 
 function Stadium(){return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round"><ellipse cx="12" cy="11" rx="10" ry="4"/><path d="M2 11l2 7q8 5 16 0l2-7M8 15l1 5m7-5-1 5M6 7V3l3 1M17 7V3l3 1"/></svg>}
 const defaults={stadiums:true,route:true,flights:true,roads:true,airports:false,hotels:false,sights:false,km:false,dates:false,tilted:false}
 const names={stadiums:'Stadiums',route:'Selected route',flights:'Flight legs',roads:'Road transfers',airports:'City airports',hotels:'Find hotels',sights:'Local attractions',km:'Distances',dates:'Match dates',tilted:'3D tilt'}
-export function MapView({route,active,choose,toggle,legs,travel,focus,openHotel,showLeg}){
+export function MapView({route,active,choose,toggle,legs,travel,focus,openHotel,showLeg,places,hidden,hide,focusPlace}){
  const [layers,change]=useState(()=>({...defaults,...read('layers2027',{})}))
  const [menu,open]=useState(false)
  useEffect(()=>{store('layers2027',layers)},[layers])
@@ -85,13 +86,19 @@ export function MapView({route,active,choose,toggle,legs,travel,focus,openHotel,
   </div>}
  </div></div>
  })}
+ {!hidden&&places.map(p=>{
+  if(!p.point)return null
+  const [u,v]=project(p.point)
+  return <button key={p.id} className="atlasPlace" style={{left:x+u*s,top:y+v*s*cos}} title={p.name} aria-label={'Explore '+p.name} onClick={()=>focusPlace(p)}><SymbolPin category={p.category}/></button>
+ })}
  {!active&&<div className="mapTitle"><h1><img alt="" src={import.meta.env.BASE_URL+"flags/za.svg"}/> South Africa</h1><div>8 venues <b>·</b> 41 matches</div></div>}
  <div className="controls"><button aria-label="Zoom in" onClick={()=>zoom(1.4)}><Plus/></button><button aria-label="Zoom out" onClick={()=>zoom(1/1.4)}><Minus/></button><button aria-label="Fit map" onClick={reset}><Maximize/></button></div>
  <button className="layerButton" aria-label="Map layers" aria-expanded={menu} onClick={()=>open(!menu)}><Layers/>Layers</button>
  {menu&&<div className="layerPanel" onKeyDown={e=>{if(e.key==='Escape')open(false)}}>
  <div><strong>Map layers</strong><button onClick={()=>open(false)} aria-label="Close layers"><X/></button></div>
  {Object.entries(names).map(([k,name])=><label key={k}><input type="checkbox" checked={layers[k]} onChange={()=>change({...layers,[k]:!layers[k]})}/>{name}</label>)}
- <button onClick={()=>change(defaults)}>Reset layers</button>
+ <label><input type="checkbox" checked={!hidden} onChange={()=>hide(!hidden)}/>Saved places</label>
+ <button onClick={()=>{change(defaults);hide(false)}}>Reset layers</button>
  </div>}
  {active&&<div className="detail"><div><strong>{venues[active.v][1]}</strong><p>{active.date} · {active.title}{active.stage==='Super 7'?' (seeded)':''}</p></div>
  <button onClick={()=>toggle(active)}>{route.includes(active)?'Remove':'Add to route'}</button>

@@ -2,7 +2,7 @@ import * as T from 'three'
 import geo from './geo.json'
 import {flight} from './planner.js'
 import {venues} from './data'
-const project=([lon,lat])=>[(lon-24.55)*46,(-lat-28.55)*52]
+export const project=([lon,lat])=>[(lon-24.55)*46,(-lat-28.55)*52]
 export const points=venues.map(v=>project(v.slice(2)))
 const countries=geo.filter(([id,p])=>id!=='ZA'&&(id!=='LS'||p[0][0].length>50)).map(([id,p])=>{
  const path=new Path2D()

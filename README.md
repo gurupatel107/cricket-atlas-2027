@@ -10,9 +10,18 @@ The [ICC schedule](https://www.icc-cricket.com/tournaments/cricketworldcup/news/
 
 Use Node.js 24 and run `npm ci`, then `npm run dev`. For a production build use `npm run build` and serve the dist folder over HTTP. The release ZIP contains the built site. After extracting it, run `python3 -m http.server 8000` inside that folder and open http://localhost:8000.
 
-With the dev server on port 5173 and Google Chrome installed, run `node check.mjs` for the Playwright checks.
+Run `node --test *.test.js` for the planner and place tests. With the dev server on port 5173 and Google Chrome installed, run `node check.mjs` and `node explore-check.mjs` for desktop and mobile checks. The Explore checks use live street tiles.
 
 Map boundaries from [amCharts](https://www.amcharts.com/). Flags from [flag-icons](https://github.com/lipis/flag-icons). Their license files are in public.
+
+## Map views and saved places
+
+- **Atlas** gives a Three.js overview of South Africa. **Explore** uses MapLibre GL JS with [OpenFreeMap](https://openfreemap.org/) street tiles and OpenStreetMap data. Street detail requires WebGL and internet access. The browser requests tiles for the visible area directly from the provider. No API key or Google Cloud project is needed.
+- In **Explore**, select a city or fixture to zoom to its stadium. **Fit route** shows the match venues and visible saved pins. The city menu can also return to the national view.
+- Open **Places** and zoom to street level to browse nearby points of interest. Search checks saved places and named points in the visible map tiles at zoom 13 or higher. The list shows up to 12 nearby results. Coverage varies by area.
+- **Add place** lets you tap a location, enter latitude and longitude or paste a Google Maps link. A full link with explicit pin coordinates fills the location. A short link or a link with only a camera position can be saved as a bookmark. Add a pin manually to use directions or see the distance to the nearest ground.
+- Add dates, notes, status and a total cost. The timeline shows hotel nights through the night before checkout. Every entered cost counts once toward the budget, including shortlisted options. Leave cost blank for alternatives you want to exclude.
+- Filtering by category narrows the list and pins while Places is open. **Hide pins** and the **Saved places** layer in Atlas control the same setting. The browser remembers the selected map view and pin visibility. Saved route copies include places.
 
 ## Travel options
 

@@ -1,4 +1,5 @@
 import {games,venues} from './data.js'
+import {onDate} from './places.js'
 import {day,leg} from './travel.js'
 
 export const iso=ms=>new Date(ms).toISOString().slice(0,10)
@@ -57,7 +58,7 @@ export function itinerary(plan){
    const moves=legs.filter(l=>l.date===date&&l.type!=='stay')
    const stay=stays.find(s=>s.arrival<=date&&s.departure>date)||stays.at(-1)
    const index=matches.length?route.indexOf(matches[0]):stay.i
-   days.push({date,matches,moves,stay,index})
+   days.push({date,matches,moves,stay,index,places:(plan.places||[]).filter(p=>onDate(p,date))})
  }
  return {route,legs,stays,days,km:legs.reduce((sum,l)=>sum+l.km,0),nights:Math.max(0,days.length-1),
    cities:new Set(route.map(g=>g.v)).size,flights:legs.filter(l=>flight(l.type)).length}

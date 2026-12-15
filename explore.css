@@ -1,0 +1,115 @@
+.viewToggle{display:flex;gap:3px;background:#031c26;border:1px solid #35535c;border-radius:11px;padding:4px;margin-left:auto}
+.viewToggle button{padding:8px 14px;color:#bed0d3;gap:7px;border-radius:7px;font-size:13px}
+.viewToggle button[aria-pressed=true]{background:#25505a;color:white}
+.viewToggle button[aria-pressed=true] svg{color:var(--gold)}
+.viewToggle button:hover{color:var(--gold)}
+.dates{margin-left:0}
+.viewToggle svg,nav svg,.explore svg,.places svg,.placeEditor svg,.bookingLinks svg{width:16px;height:16px}
+aside nav{padding:0 12px}
+aside nav button{font-size:14px;gap:6px}
+.map .atlasPlace{position:absolute;z-index:4;transform:translate(-50%,-100%) translateY(-18px)}
+.categoryIcon,.groundPin,.customPin{display:inline-flex;justify-content:center;align-items:center;flex:none;color:white}
+.categoryIcon,.groundPin{border-radius:50%;width:34px;height:34px}
+.groundPin,.customPin,.draftPin,.atlasPlace{box-shadow:0 2px 6px #03212c60;border-radius:100%;border:2px solid white}
+.atlasPlace .categoryIcon{width:24px;height:24px}
+.atlasPlace svg{width:14px;height:14px}
+.explore{position:relative;isolation:isolate;min-height:0;flex:1;container-type:inline-size;background:#d1e4e2}
+.streets{position:absolute!important;inset:0}
+.streets .maplibregl-ctrl-attrib a{display:inline;color:#10343a}
+.streets .maplibregl-ctrl-attrib{font-size:10px;line-height:17px;padding:1px 6px;background:#ffffffed}
+.streets .maplibregl-ctrl-top-right{top:10px;right:7px}
+.explore.picking canvas{cursor:crosshair}
+.exploreTools,.exploreDetail,.mapError,.pinHint{position:absolute;display:flex;gap:8px;align-items:center;z-index:2}
+.exploreTools{left:18px;top:18px;max-width:calc(100% - 80px)}
+.exploreTools>*,.exploreDetail,.mapError,.pinHint{background:white;box-shadow:0 2px 12px #00242738;border-radius:9px}
+.exploreTools>*{height:37px;padding:0 12px;white-space:nowrap;font-size:13px}
+.exploreTools select{appearance:auto;width:145px}
+button.solid,.exploreDetail button:first-of-type{background:#075948;color:white;padding:10px 14px;border-radius:8px;white-space:nowrap}
+button.solid:hover,.exploreDetail button:first-of-type:hover{background:#087765}
+.streets .maplibregl-marker{font:700 13px var(--display)}
+.groundPin{background:#0d3842;min-width:33px;width:auto;padding:0 7px;border-radius:20px}
+.venueLabel{position:absolute;top:0;left:0;white-space:nowrap;padding:3px 7px;border-radius:6px;background:#fffffff5;color:#102f38;box-shadow:0 1px 4px #00242738;font:750 13px/1.2 'Manrope Variable',sans-serif}
+.groundPin.chosen .venueLabel{background:#0d3842;color:white}
+.groundPin:hover .venueLabel,.groundPin:focus-visible .venueLabel{background:#075948;color:white}
+.explore.picking .venueLabel{pointer-events:none}
+.groundPin.chosen{background:var(--gold);color:#0e2831}
+.groundPin.watch,.groundPin:hover,.customPin.watch,.customPin:hover,.draftPin{outline:3px solid #056755;outline-offset:2px}
+.streets .maplibregl-marker:has(.watch,.draftPin){z-index:1}
+.customPin small{position:absolute;top:calc(100% + 8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:175px;color:white;background:#0d3842;padding:5px 9px;border-radius:6px;font-size:12px}
+.draftPin{pointer-events:none}
+.exploreDetail,.pinHint{left:16px;bottom:32px;max-width:calc(100% - 32px);padding:12px 14px;font-size:13px}
+.exploreDetail strong{font-size:15px}
+.exploreDetail small{display:block;margin-top:4px}
+.exploreDetail a,.bookingLinks button,.nearby,.placeActions button:not(.solid),.outLinks a,.placeHeading button,.coordRow button{color:var(--green)}
+.pinHint{background:#0a303c;color:white;pointer-events:none;font-weight:700}
+.loading,.mapError{display:grid;place-content:center}
+.mapError{top:50%;left:50%;transform:translate(-50%,-50%);padding:14px;text-align:center}
+.places,.placeEditor{padding:18px 21px;font-size:13px}
+.placesTop,.placeHeading,.placeActions,.placeFocus,.outLinks,.coordRow,.nearby,.placeMeta{display:flex;gap:10px;align-items:center}
+.placesTop,.placeHeading{justify-content:space-between;margin-bottom:12px}
+.placesTop select,.placeEditor select{appearance:auto}
+.placesTop select{width:48%}
+.places>input,.placeEditor input,.placeEditor textarea,.placeEditor select{padding:10px 11px;min-width:0;width:100%;border:1px solid #c7d8d6;border-radius:8px;font:600 13px 'Manrope Variable';color:#12323a;background:white}
+.places>input{margin-bottom:20px}
+.placeEditor :is(input,textarea,select){margin-top:5px}
+.placeEditor label{display:block;margin-top:13px;font-size:12px;font-weight:750}
+.placeEditor textarea{resize:vertical;min-height:64px}
+.placeHeading strong{font:700 16px var(--display)}
+.placeHeading button,.placeActions button,.outLinks a{font-size:12px;gap:5px}
+.placeEditor p,.places p,.places small,.placeEditor small{font-size:12px;line-height:1.5;color:#536b72;display:block;margin:5px 0}
+.placeEditor [role=alert]{color:#91390b}
+.placeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+.placeCard{border:1px solid #dbe5e2;border-radius:12px;padding:14px;margin-bottom:13px;overflow-wrap:anywhere}
+.placeCard.currentPlace{border-color:var(--green);background:#f4fbf9}
+.placeFocus,.nearby{width:100%;text-align:left;justify-content:start;font-size:14px}
+.placeFocus small{font-weight:600;margin:2px 0 0}
+.placeMeta{flex-wrap:wrap;gap:3px 10px;font-size:12px;margin:8px 0}
+.placeMeta p{white-space:pre-wrap}
+.placeMeta p,.placeMeta small{width:100%}
+.outLinks a{font-weight:750;text-decoration:none}
+.outLinks a:hover{text-decoration:underline}
+.placeActions{margin-top:11px;padding-top:9px;border-top:1px solid #dce7e7}
+.placeActions button:last-child,.nearby>svg{margin-left:auto}
+.placeActions button:not(.solid){min-height:30px}
+.placeEditor .placeActions{position:sticky;bottom:0;background:white;padding:9px 0}
+.nearby{padding:7px 0;border-top:1px solid #edf2f1;font-size:12px}
+.nearby .categoryIcon{width:28px;height:28px}
+.places .placeHeading:not(:first-child){margin-top:10px}
+.strip .dayPlaces{color:#abf0dc;font-size:11px;padding-left:4px}
+@media(max-width:1220px){header .dates{display:none}header .routeBtn{margin-left:0}}
+@media(max-width:960px){header .event{display:none}}
+@media(max-width:820px){
+ aside nav button{font-size:13px;height:43px;gap:4px}
+ aside nav{padding:0 5px}
+ .places,.placeEditor{padding:11px 14px}
+ .viewToggle button{padding:6px 10px}
+ .placeEditor .placeActions{bottom:-1px}
+ .placeEditor input{padding:8px}
+}
+@media(max-width:550px){
+ header{padding:0 8px;gap:6px}
+ header .brand{font-size:17px;gap:5px}
+ header .brand svg{width:24px;height:24px}
+ .viewToggle{padding:3px;gap:1px}
+ .viewToggle svg,header .routeBtn svg{display:none}
+ .viewToggle button{padding:6px 7px;font-size:11px}
+ header .routeBtn{padding:7px;font-size:11px;gap:3px}
+}
+@media(max-width:360px){
+ header .brand{font-size:0;gap:0}
+ .viewToggle{margin:0 auto}
+}
+@container(max-width:600px){
+ .exploreTools{left:9px;top:10px;gap:5px;max-width:calc(100% - 55px)}
+ .exploreTools>*{height:33px;font-size:11px;padding:0 8px;gap:4px}
+ .exploreTools select{width:115px}
+ .exploreTools .solid{padding:6px 9px}
+ .streets .maplibregl-ctrl-top-right{top:0;right:0}
+ .exploreDetail,.pinHint{font-size:11px;padding:9px;bottom:29px;gap:6px;left:9px;max-width:calc(100% - 18px)}
+ .exploreDetail strong{font-size:12px}
+ .exploreDetail button:first-of-type{padding:8px}
+ .groundPin{min-width:26px;height:26px;padding:0 4px}
+ .venueLabel{font-size:11px;padding:2px 5px}
+ .groundPin svg{width:13px;height:13px}
+ .streets .maplibregl-ctrl-attrib{font-size:9px}
+}

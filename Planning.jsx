@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {X,ChevronLeft,ChevronRight,ChevronDown,ChevronUp,Plane,Car,Trophy,Sun,ArrowUpRight,BedDouble,LogIn,LogOut,Trash2} from 'lucide-react'
+import {placeTotal} from './places.js'
 import {venues} from './data'
 import {flight,hotelCity,hotelLink,itinerary,mapsLink,nights,shift,short} from './planner'
 
@@ -24,16 +25,16 @@ export function Timeline({journey,onDay,selected}){
     {!folded&&<><button aria-label="Earlier days" onClick={()=>scroll(-1)}><ChevronLeft/></button><button aria-label="Later days" onClick={()=>scroll(1)}><ChevronRight/></button></>}
    </div>
    {!folded&&<div className="strip" ref={strip}>
-    {days.map(({date,moves,matches,stay,index},i)=>{
+    {days.map(({date,moves,matches,stay,index,places},i)=>{
       const move=moves[0],game=matches[0]
       const city=venues[stay.v][0]
       const kind=game?'matchDay':move?'transferDay':'idleDay'
       const Icon=game?Trophy:move?flight(move.type)?Plane:Car:i===0?LogIn:i===days.length-1?LogOut:Sun
       const label=game?(matches.length===1?'Match':matches.length+' matches'):move?flight(move.type)?'Flight':'Road':i===0?'Arrival':i===days.length-1?'Departure':'Free day'
-      const details=[...matches.map(g=>g.title+' in '+venues[g.v][0]),...moves.map(l=>l.type==='road'?'Road to '+city:l.from+' → '+l.to),city].join(' · ')
+      const details=[...places.map(p=>p.name),...matches.map(g=>g.title+' in '+venues[g.v][0]),...moves.map(l=>l.type==='road'?'Road to '+city:l.from+' → '+l.to),city].join(' · ')
       return <button key={date} className={kind} title={details} aria-pressed={date===selected} onClick={()=>onDay(date,index)}>
-        <b>{short(date)}</b><span><Icon/>{label}{move&&game&&(flight(move.type)?<Plane/>:<Car/>)}</span>
-        <small>{game?matches.map(g=>venues[g.v][0]).join(' / '):city}</small>
+        <b>{short(date)}{places.length>0&&<em className="dayPlaces">+{places.length}</em>}</b><span><Icon/>{label}{move&&game&&(flight(move.type)?<Plane/>:<Car/>)}</span>
+        <small>{game?matches.map(g=>venues[g.v][0]).join(' / '):places[0]?.name||city}</small>
       </button>
     })}
    </div>}
@@ -49,7 +50,7 @@ export function Dialog({title,close,children}){
   </div>
  </dialog>
 }
-function StaySearch({stay}){
+function StaySearch({stay,addPlace}){
  const {v,arrival,departure}=stay
  const [start,checkIn]=useState(arrival)
  const [end,checkOut]=useState(departure>arrival?departure:shift(arrival,1))
@@ -71,10 +72,11 @@ function StaySearch({stay}){
   <div className="bookingLinks">
    {ok?<a className="primary" href={hotelLink(v,start,end,adults)} target="_blank" rel="noopener noreferrer">Booking.com · {count(nights(start,end),'night')} <ArrowUpRight/></a>:<b role="alert">Choose a check-out after check-in.</b>}
    <a href={mapsLink('Hotels near '+venues[v][1]+', '+hotelCity(v))} target="_blank" rel="noopener noreferrer">Near stadium <ArrowUpRight/></a>
+   {ok&&<button type="button" onClick={()=>addPlace({category:'Hotel',date:start,until:end,v})}>Add hotel</button>}
   </div>
  </section>
 }
-export function Hotel({stays,plan,update,cityOnly}){
+export function Hotel({stays,plan,update,cityOnly,addPlace}){
  return <>
   {!cityOnly&&<div className="paddingDays">
    {['early','late'].map((k,i)=><label key={k}>{i?'Nights after last match':'Nights before first match'}
@@ -84,13 +86,13 @@ export function Hotel({stays,plan,update,cityOnly}){
    </label>)}
   </div>}
   <p className="intro">Stay dates follow your transfers. Adjust individual search dates below without changing the itinerary. Check rates and availability on Booking.com for one room.</p>
-  {stays.map(s=><StaySearch key={[s.i,s.arrival,s.departure].join('.')} stay={s}/>)}
+  {stays.map(s=><StaySearch addPlace={addPlace} key={[s.i,s.arrival,s.departure].join('.')} stay={s}/>)}
  </>
 }
 const categories=['Flights','Hotels','Road transfers','Match tickets','Other']
 const money=(n,currency)=>n.toLocaleString(currency==='INR'?'en-IN':'en-ZA',{style:'currency',currency,maximumFractionDigits:0})
-function totals(budget={},divisor=1){
- const amount=categories.reduce((n,key)=>n+Number(budget[key]||0),0)/divisor
+function totals(budget={},places=[],divisor=1){
+ const amount=categories.reduce((n,key)=>n+Number(budget[key]||0),placeTotal(places))/divisor
  if(!amount)return '—'
  const currency=budget.unit||'INR'
  const other=currency==='INR'?'ZAR':'INR'
@@ -98,7 +100,7 @@ function totals(budget={},divisor=1){
  const converted=currency==='INR'?amount/rate:amount*rate
  return money(amount,currency)+(rate>0?' ≈ '+money(converted,other):'')
 }
-export function Budget({budget={},update}){
+export function Budget({budget={},update,places}){
  const [message,set]=useState('')
  const request=useRef()
  useEffect(()=>()=>request.current?.abort(),[])
@@ -120,17 +122,18 @@ export function Budget({budget={},update}){
   }catch{if(!control.signal.aborted)set('Rate unavailable. Enter it manually.')}
  }
  return <>
-  <p className="intro">Optional estimates for the whole route. Enter all amounts in one currency. Save a route to include its budget in comparisons.</p>
+  <p className="intro">Optional estimates for the whole route. Enter additional costs in one currency. Costs on saved places are included automatically, even if shortlisted. Save a route to include its budget in comparisons.</p>
   <div className="budget">
-   <label>Entry currency<select value={unit} onChange={e=>patch({unit:e.target.value})} disabled={categories.some(k=>+budget[k]>0)}><option>INR</option><option>ZAR</option></select></label>
+   <label>Entry currency<select value={unit} onChange={e=>patch({unit:e.target.value})} disabled={placeTotal(places)>0||categories.some(k=>+budget[k]>0)}><option>INR</option><option>ZAR</option></select></label>
    {categories.map(k=><label key={k}>{k}<input type="number" min="0" step="any" placeholder="0" value={budget[k]??''} onChange={e=>{if(+e.target.value>=0)patch({[k]:e.target.value})}}/></label>)}
+   {placeTotal(places)>0&&<div>Saved place costs (included)<b>{money(placeTotal(places),unit)}</b></div>}
    <label>INR per ZAR<input type="number" step="any" min="0" placeholder="Optional" value={budget.rate??''} onChange={e=>{request.current?.abort();set('');if(+e.target.value>=0)patch({rate:e.target.value,asOf:null})}}/></label>
    <div><button onClick={refresh}>Get reference rate</button><small>{message||(budget.asOf?'Frankfurter · '+budget.asOf:'Or enter a rate manually')}</small></div>
    <label>Split between<select value={budget.people||1} onChange={e=>patch({people:+e.target.value})}>
     {Array.from({length:20},(_,i)=><option key={i} value={i+1}>{i+1} {i?'people':'person'}</option>)}
    </select></label>
-   <strong>Total <span>{totals(budget)}</span></strong>
-   {budget.people>1&&<strong>Per person <span>{totals(budget,budget.people)}</span></strong>}
+   <strong>Total <span>{totals(budget,places)}</span></strong>
+   {budget.people>1&&<strong>Per person <span>{totals(budget,places,budget.people)}</span></strong>}
   </div>
  </>
 }
@@ -138,14 +141,14 @@ export function Budget({budget={},update}){
 export function RouteManager({plan,saved,save,load}){
  const [name,setName]=useState('')
  const [remove,confirm]=useState(null)
- const rows=[['Matches',j=>j.route.length],['Cities',j=>j.cities],['Flight legs',j=>j.flights],['Road legs',j=>j.legs.filter(l=>l.type==='road').length],['Nights',j=>j.nights],['Direct km',j=>j.km.toLocaleString()],['Budget',(_,p)=>totals(p.budget)],['Stops',j=>j.route.map(g=>g.date+' · '+venues[g.v][0]).join('\n')]]
+ const rows=[['Matches',j=>j.route.length],['Cities',j=>j.cities],['Flight legs',j=>j.flights],['Road legs',j=>j.legs.filter(l=>l.type==='road').length],['Nights',j=>j.nights],['Direct km',j=>j.km.toLocaleString()],['Places',(_,p)=>p.places?.length||0],['Budget',(_,p)=>totals(p.budget,p.places)],['Stops',j=>j.route.map(g=>g.date+' · '+venues[g.v][0]).join('\n')]]
  const plans=[{name:'Current route',plan},...saved].map(item=>({...item,journey:itinerary(item.plan)}))
  const duplicate=saved.some(item=>item.name.toLowerCase()===name.trim().toLowerCase())
  return <>
   <p className="intro">Save a copy before editing your route. Opening a saved copy replaces the current plan. Copies stay in this browser.</p>
-  <form className="saveForm" onSubmit={e=>{e.preventDefault();if(!name.trim()||duplicate||!plan.ids.length)return;save([{name:name.trim(),plan},...saved]);setName('')}}>
+  <form className="saveForm" onSubmit={e=>{e.preventDefault();if(!name.trim()||duplicate||(!plan.ids.length&&!plan.places?.length))return;save([{name:name.trim(),plan},...saved]);setName('')}}>
    <input aria-label="Route name" maxLength={36} value={name} placeholder="Name this route" onChange={e=>setName(e.target.value)}/>
-   <button className="primary" disabled={!name.trim()||duplicate||!plan.ids.length}>Save copy</button>
+   <button className="primary" disabled={!name.trim()||duplicate||(!plan.ids.length&&!plan.places?.length)}>Save copy</button>
   </form>
   {duplicate&&<p>Choose a different name.</p>}
   <div className="compare"><table><thead><tr><th>Compare</th>{plans.map(({name},i)=><th key={i}>{name}</th>)}</tr></thead>
