@@ -38,15 +38,15 @@ h1 img{width:33px;border-radius:4px}
 .p4,.p5{font:italic clamp(12px,1.85cqw,21px) Georgia;text-transform:none;letter-spacing:.08em;color:#96c7d18c}
 .marker{position:absolute;z-index:2}
 .marker:before{content:'';width:6px;height:6px;background:white;border-radius:100%;position:absolute;transform:translate(-50%,-50%)}
-.marker button{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;border:2px solid white;border-radius:100%;background:#103c40;box-shadow:0 2px 7px #00232880,0 0 0 5px #ffffff25;font:700 16px var(--display)}
-.marker span,.marker small{position:absolute;font:750 clamp(11px,1.55cqw,15px) 'Manrope Variable';white-space:nowrap;color:white;text-shadow:0 1px 3px #07262c,0 1px 6px #06242b,0 0 2px #001923}
+.marker>button{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;border:2px solid white;border-radius:100%;background:#103c40;box-shadow:0 2px 7px #00232880,0 0 0 5px #ffffff25;font:700 16px var(--display)}
+.mapLabel,.marker small{position:absolute;font:750 clamp(11px,1.55cqw,15px) 'Manrope Variable';white-space:nowrap;color:white;text-shadow:0 1px 3px #07262c,0 1px 6px #06242b,0 0 2px #001923}
 .marker small{bottom:95%;background:var(--gold);color:#102d36;padding:1px 6px;text-shadow:none;border-radius:8px;font-size:11px}
 .marker:is(:hover,.active,.stop){z-index:4}
-.marker:is(:hover,.active,.stop) button{color:#102d36;background:var(--gold);border-color:#fff4cb;box-shadow:0 0 0 7px #ffc74855,0 3px 8px #16343066}
-.marker.active span{color:#ffdb73}
+.marker:is(:hover,.active,.stop)>button{color:#102d36;background:var(--gold);border-color:#fff4cb;box-shadow:0 0 0 7px #ffc74855,0 3px 8px #16343066}
+.marker.active .mapLabel{color:#ffdb73}
 .legend{bottom:24px;left:26px;padding:12px 16px;gap:8px;font-size:12px;font-weight:650}
 .legend i{width:11px;height:11px;border:2px solid white;border-radius:100%}
-.legend i+i{background:var(--gold);border-color:var(--gold);margin-left:12px}
+.legend i.stopDot{background:var(--gold);border-color:var(--gold);margin-left:12px}
 .credit{bottom:5px;right:8px;color:#b4cacc;font-size:10px}
 .detail{bottom:22px;left:24px;max-width:calc(100% - 48px);padding:15px 17px;gap:16px}
 .detail strong{font-size:16px}
@@ -88,9 +88,9 @@ footer svg{width:15px}
 .empty svg{width:34px;height:34px}
 .empty button{margin:18px auto}
 @container(max-width:600px){
-.marker button{width:24px;height:24px;font-size:12px}
+.marker>button{width:24px;height:24px;font-size:12px}
 .marker svg{width:14px}
-.marker span{font-size:10px}
+.mapLabel{font-size:10px}
 .mapTitle{top:12px;left:14px}
 h1{font-size:19px;gap:7px;margin-bottom:2px}
 h1 img{width:22px}

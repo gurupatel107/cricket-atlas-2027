@@ -1,20 +1,13 @@
-import React,{useState} from 'react'
+import React from 'react'
 import {Car,Plane,ArrowUpRight,MapPin} from 'lucide-react'
 import {kayakUrl,skyscannerUrl,cities} from './travel.js'
 const format=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
-export function Travel({info,index}){
+export function Travel({info,index,onDate}){
  const {from,to,type,dates,gap,source}=info
- const [date,setDate]=useState(()=>{
-   try{
-     const saved=localStorage.getItem(info.key)
-     if(dates.includes(saved))return saved
-   }catch{}
-   return dates[1]||dates[0]
- })
- function chooseDate(e){
-   setDate(e.target.value)
-   try{localStorage.setItem(info.key,e.target.value)}catch{}
- }
+ const date=info.date
+ const picker=<select value={date} aria-label={'Departure date from stop '+index} onChange={e=>onDate(info.key,e.target.value)}>
+   {dates.map(d=><option key={d} value={d}>{format.format(new Date(d))} 2027</option>)}
+ </select>
  const flight=type==='direct'||type==='connection'
  const Icon=flight?Plane:type==='stay'?MapPin:Car
  const status={direct:'Nonstop route listed',connection:'No nonstop listed',road:'Road transfer',stay:'Same stadium'}
@@ -25,13 +18,12 @@ export function Travel({info,index}){
        {flight&&<a target="_blank" rel="noreferrer" href={source} title="FlightConnections route guide · December 2026">{status[type]} <ArrowUpRight/></a>}
      </div>
      {type==='road'&&<p>Both venues use {from}. No flight needed.</p>}
+     {type==='road'&&<div className="search">Transfer date {picker}</div>}
      {type==='stay'&&<p>No transfer needed.</p>}
      {flight&&<>
        <p>{cities[from]} → {cities[to]}</p>
        <div className="search">
-        <select value={date} aria-label={'Departure date from stop '+index} onChange={chooseDate}>
-         {dates.map(d=><option key={d} value={d}>{format.format(new Date(d))} 2027</option>)}
-        </select>
+        {picker}
         <a href={skyscannerUrl(info,date)} target="_blank" rel="noopener noreferrer">Skyscanner <ArrowUpRight/></a>
         <a href={kayakUrl(info,date)} target="_blank" rel="noopener noreferrer">KAYAK <ArrowUpRight/></a>
        </div>

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import geo from './geo.json'
+import {flight} from './planner.js'
 import {venues} from './data'
 const project=([lon,lat])=>[(lon-24.55)*46,(-lat-28.55)*52]
 export const points=venues.map(v=>project(v.slice(2)))
@@ -73,31 +74,35 @@ export function atlas(canvas){
  scene.add(arcs)
  function clear(){arcs.children.forEach(m=>{m.geometry.dispose();m.material.dispose()});arcs.clear()}
  return {
- draw({w,h,x,y,s},route,legs){
+ draw({w,h,x,y,s,tilt},route,legs,layers,travel){
+ const cos=Math.cos(tilt),sin=Math.sin(tilt)
+ scene.rotation.x=-tilt
  const ratio=Math.min(devicePixelRatio,2)
  clear()
  const ctx=!gl&&canvas.getContext('2d')
  if(ctx){
  canvas.width=w*ratio;canvas.height=h*ratio;ctx.scale(ratio,ratio)
  ctx.fillStyle='#0b303d';ctx.fillRect(0,0,w,h)
- ctx.translate(x,y);ctx.scale(s,s);ctx.drawImage(paper,-900,-650,1800,1300)
+ ctx.translate(x,y);ctx.scale(s,s);ctx.scale(1,cos);ctx.drawImage(paper,-900,-650,1800,1300)
  }else{
  renderer.setPixelRatio(ratio);renderer.setSize(w,h,false)
  Object.assign(camera,{left:-x/s,right:(w-x)/s,top:y/s,bottom:(y-h)/s})
  camera.updateProjectionMatrix()
  }
  route.slice(1).forEach(({v},i)=>{
+ if(!layers.route||!layers[flight(legs[i].type)?'flights':'roads'])return
  const center=j=>{
  const [u,t]=points[j],[,,,,a,b]=venues[j]
- return a*b?[u+a*(w<600?8:13)/s,t+b*(w<600?13:17)/s]:[u,t]
+ return a*b?[u+a*(w<600?8:13)/s,t+b*(w<600?13:17)/(s*cos)]:[u,t]
  }
  const [a,b]=center(route[i].v),[d,e]=center(v)
  if(a===d&&b===e)return
- const air=['direct','connection'].includes(legs[i]?.type)
+ const air=travel&&flight(legs[i].type)
+ const height=air?Math.hypot(d-a,e-b)*.3:0
  const cx=(a+d)/2+(e-b)*.22,cy=(b+e)/2-(d-a)*.22
- const curve=new T.QuadraticBezierCurve3(new T.Vector3(a,-b,4),new T.Vector3(cx,-cy,75),new T.Vector3(d,-e,4))
+ const curve=new T.QuadraticBezierCurve3(new T.Vector3(a,-b,0),new T.Vector3(cx,-cy,height),new T.Vector3(d,-e,0))
  for(const [width,color] of [[6,'#163f42'],[3.5,air?'#e2ffff':'#ffcf47']]){
- if(ctx){ctx.setLineDash(air?[9/s,5/s]:[]);ctx.beginPath();ctx.moveTo(a,b);ctx.quadraticCurveTo(cx,cy,d,e);ctx.strokeStyle=color;ctx.lineWidth=width/s;ctx.stroke()}
+ if(ctx){ctx.setLineDash(air?[9/s,5/s]:[]);ctx.beginPath();ctx.moveTo(a,b);ctx.quadraticCurveTo(cx,cy-height*sin/cos,d,e);ctx.strokeStyle=color;ctx.lineWidth=width/s;ctx.stroke()}
  else {
  const tube=new T.TubeGeometry(curve,64,width/2/s,8)
  const material=new T.MeshBasicMaterial({color,depthTest:false})

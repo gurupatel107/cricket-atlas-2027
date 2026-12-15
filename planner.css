@@ -1,0 +1,122 @@
+.workspace{min-width:0;min-height:0;display:flex;flex-direction:column;background:#092631}
+.workspace .map{flex:1;min-height:0}
+.layerButton,.layerPanel,.km{position:absolute;z-index:6;background:#082731f5;border:1px solid #ffffff38;border-radius:10px;box-shadow:0 4px 15px #001c2344}
+.layerButton{top:25px;right:24px;gap:7px;font-size:12px;padding:10px 12px}
+.layerButton[aria-expanded=true]{color:var(--gold)}
+.layerPanel{padding:12px 16px;right:73px;top:72px;max-height:calc(100% - 80px);width:206px;overflow:auto;z-index:8}
+.layerPanel div{display:flex;justify-content:space-between;margin:0 0 6px}
+.layerPanel label{display:flex;gap:9px;align-items:center;cursor:pointer;min-height:32px;font-size:13px}
+.layerPanel input{margin:0;width:16px;height:16px;accent-color:var(--gold)}
+.layerPanel>button{color:var(--gold);margin:10px 0 2px}
+.controls{top:75px}
+.km{transform:translate(-50%,-50%);font-size:11px;font-weight:800;white-space:nowrap;padding:3px 7px;border-radius:7px;z-index:1}
+.marker.active>button{outline:2px solid white;outline-offset:5px}
+.marker:hover,.marker:focus-within{z-index:5}
+.mapLabel{pointer-events:none}
+.mapLabel button,.pinTools{pointer-events:auto}
+.mapLabel>button{display:inline-flex;text-shadow:inherit;font:inherit;white-space:nowrap}
+.mapLabel>b{display:block;font:700 10px var(--display);color:#ffe5a2}
+.pinTools{display:inline-flex;align-items:center;gap:1px;margin-top:2px;padding:1px 3px;border-radius:6px;background:#0a3139ee}
+.pinTools a,.pinTools button{display:inline-flex;gap:3px;font-size:10px;padding:3px;color:white;text-decoration:none}
+.pinTools :is(a,button):hover,.layerPanel label:hover{color:var(--gold)}
+.pinTools svg{width:13px;height:13px}
+.legend:empty{display:none}
+.map .detail{max-width:calc(100% - 145px)}
+.timeline{color:white;padding:10px 18px 13px;background:#092631;border-top:1px solid #ffffff24}
+.timeHead,.strip,.timeHead button,.strip span{display:flex;align-items:center}
+.timeHead{gap:9px;margin-bottom:7px}
+.timeHead span{margin-right:auto;color:#b9cecf;font-size:12px}
+.timeHead button{font-size:14px;gap:3px;padding:3px}
+.timeHead button:hover{color:var(--gold)}
+.timeHead svg{width:17px;height:17px}
+.strip{overflow:auto;scrollbar-width:thin;scrollbar-color:#466870 transparent;gap:6px;scroll-snap-type:x proximity;padding-bottom:3px}
+.strip button{flex:0 0 108px;gap:3px;align-items:start;flex-direction:column;padding:8px 10px;border-radius:9px;border:1px solid #ffffff18;background:#133541;scroll-snap-align:start}
+.strip b{font:700 14px var(--display)}
+.strip span{font-size:11px;gap:5px;color:#afc2c8}
+.strip svg{width:13px;height:13px}
+.strip small{font-size:11px;color:#d4e7ee;white-space:nowrap;overflow:hidden;max-width:92px;text-overflow:ellipsis}
+.strip .matchDay{background:#3c3e30;border-color:#ffc74866}
+.matchDay span{color:#ffd46f}
+.strip .transferDay{background:#134746;border-color:#53dbbd66}
+.transferDay span{color:#8bf4d5}
+.strip button:hover,.strip button[aria-pressed=true]{box-shadow:inset 0 0 0 2px white}
+.planTools,.stayLine{display:flex;align-items:center;gap:8px;padding:0 18px 14px}
+.planTools button{border:1px solid #d2e2dc;color:var(--green);border-radius:8px;padding:9px 11px;gap:5px;font-size:12px;flex:auto}
+.planTools svg,.stayLine svg,dialog svg{width:16px;height:16px}
+.planTools button:hover,.stayLine:hover,.stayLine.here{background:#e1f2ea}
+.stayLine{width:100%;padding:9px 20px;background:#f3f6f6;color:#42605f;font-size:12px;font-weight:650}
+.stayLine b{margin-left:auto;color:var(--green)}
+.list .game{min-width:0}
+dialog{color:#12323a;border:0;border-radius:17px;width:min(590px,95vw);padding:0;max-height:88dvh;box-shadow:0 18px 75px #06232844}
+dialog::backdrop{background:#00192090;backdrop-filter:blur(3px)}
+.modalBody{padding:0 24px 24px}
+.modalHead,.staySearch strong,.quickDates,.bookingLinks,.saveForm,.budget>*,.compare td div{display:flex;align-items:center;gap:10px}
+.modalHead{position:sticky;top:0;z-index:2;background:white;padding:20px 0 16px;justify-content:space-between;font:700 22px var(--display)}
+.modalHead button{width:30px;height:30px;border-radius:50%;background:#edf4f3}
+dialog .intro,.staySearch p{font-size:13px;line-height:1.55;color:#52696e;margin:0 0 15px}
+.paddingDays,.formGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 15px}
+.formGrid{grid-template-columns:1fr 1fr 80px;margin-bottom:10px}
+dialog label{font-weight:750;font-size:12px}
+dialog input,dialog select{appearance:auto;min-width:0;display:block;border:1px solid #bfd0cd;padding:9px 8px;font:650 13px 'Manrope Variable';color:#10353b;background:white;border-radius:7px;max-width:100%;width:100%;margin-top:5px}
+.staySearch{padding:17px 0;border-top:1px solid #dbe5e3}
+.staySearch strong{font:700 18px var(--display)}
+.staySearch small{font-size:13px;margin-left:auto;color:var(--green)}
+.staySearch p{margin:5px 0 12px}
+.quickDates,.bookingLinks{flex-wrap:wrap;font-size:12px;gap:12px}
+.quickDates button,.budget button,.compare button,dialog a{color:var(--green);font-weight:750;gap:4px;text-decoration:none}
+.quickDates button:hover,.budget button:hover,.compare button:hover,dialog a:hover{text-decoration:underline}
+.bookingLinks{margin-top:14px}
+dialog .primary{background:var(--green);color:white;border-radius:8px;padding:11px 14px;white-space:nowrap;justify-content:center}
+.budget>*{justify-content:space-between;margin:8px 0;font-size:14px}
+.budget input,.budget select{width:46%;margin:0;text-align:right}
+.budget strong{padding:15px;background:#eef7f4;border-radius:10px;margin:20px 0 0}
+.saveForm input{margin:0}
+.compare{overflow:auto;max-height:52dvh;margin-top:16px}
+.compare table{border-spacing:0;font-size:12px;width:100%;text-align:left}
+.compare th,.compare td{padding:10px 8px;border-bottom:1px solid #e2ece9;vertical-align:top;min-width:148px;max-width:190px;overflow-wrap:anywhere;white-space:pre-line;line-height:1.65}
+.compare th{background:#eef5f4;color:#184f4b}
+.compare th:first-child{position:sticky;left:0;min-width:78px}
+.compare thead{position:sticky;top:0;z-index:1}
+.compare td div{justify-content:space-between}
+@container(max-width:600px){
+ .layerButton{top:9px;right:9px;padding:7px;font-size:11px}
+ .controls{top:50px}
+ .layerPanel{top:5px;right:52px;max-height:calc(100% - 10px)}
+ .pinTools a,.pinTools button{font-size:9px;padding:2px}
+ .pinTools svg{width:11px;height:11px}
+ .mapLabel>b,.km{font-size:9px}
+ .detail{flex-wrap:wrap}
+}
+@media(max-width:820px){
+ main{grid-template-rows:50% 50%}
+ .timeline{padding:3px 8px 4px}
+ .timeHead{gap:6px;margin-bottom:2px}
+ .timeHead button{font-size:12px}
+ .timeHead span{font-size:10px}
+ .strip button{flex-basis:92px;padding:5px 7px;gap:1px}
+ .strip b{font-size:12px}
+ .strip small,.strip span{font-size:10px;max-width:78px}
+ .planTools{gap:5px;padding:0 10px 9px}
+ .planTools button{padding:7px 5px;font-size:11px}
+ .stayLine{font-size:11px;padding:7px 12px;gap:4px}
+ .map .detail{max-width:calc(100% - 105px)}
+ .modalBody{padding:0 14px 17px}
+ .formGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .formGrid label:last-child{display:flex;align-items:center;gap:12px}
+ .formGrid select{margin:0}
+ .formGrid input{font-size:12px;padding:8px 3px}
+ .compare td,.compare th{min-width:115px;padding:7px 5px;font-size:11px}
+ .compare th:first-child{min-width:63px}
+ .budget small{max-width:49%}
+}
+@media(max-height:650px) and (max-width:820px){
+ main{height:auto;grid-template-rows:375px 480px}
+}
+.mapLabel{line-height:1.3}
+.mapLabel>button{display:block;width:100%;text-align:inherit}
+.mapLabel>b{overflow:hidden;text-overflow:ellipsis}
+@container(max-width:600px){
+ .marker .pinTools svg{width:11px;height:11px}
+ .marker .mapLabel{font-size:10px}
+}
+.map .guides{width:100%;height:100%;position:absolute;pointer-events:none;stroke:#edf9efd9;stroke-width:1;filter:drop-shadow(0 1px 1px #123)}
