@@ -1,6 +1,6 @@
 import React,{useState} from 'react'
 import {Car,Plane,ArrowUpRight,MapPin} from 'lucide-react'
-import {searchUrl,cities} from './travel.js'
+import {kayakUrl,skyscannerUrl,cities} from './travel.js'
 const format=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
 export function Travel({info,index}){
  const {from,to,type,dates,gap,source}=info
@@ -32,9 +32,10 @@ export function Travel({info,index}){
         <select value={date} aria-label={'Departure date from stop '+index} onChange={chooseDate}>
          {dates.map(d=><option key={d} value={d}>{format.format(new Date(d))} 2027</option>)}
         </select>
-        <a href={searchUrl(info,date)} target="_blank" rel="noreferrer">Check flights <ArrowUpRight/></a>
+        <a href={skyscannerUrl(info,date)} target="_blank" rel="noopener noreferrer">Skyscanner <ArrowUpRight/></a>
+        <a href={kayakUrl(info,date)} target="_blank" rel="noopener noreferrer">KAYAK <ArrowUpRight/></a>
        </div>
-       <p>Check availability and fares on KAYAK.</p>
+       <p>Compare one-way fares in a new tab.</p>
      </>}
      {!gap?<p className="warning">Same day · Match times may overlap.</p>:
        flight&&(date===dates[0]||date===dates.at(-1))&&<p className="warning">Match day · Check match times and airport transfers.</p>}

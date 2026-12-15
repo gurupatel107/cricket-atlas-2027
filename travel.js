@@ -25,6 +25,11 @@ export function leg(a,b){
  const dates=Array.from({length:gap+1},(_,i)=>new Date(start+i*86400000).toISOString().slice(0,10))
  return {from,to,type,dates,gap,key:'flight2027.'+a.id+'.'+b.id,source:'https://www.flightconnections.com/flights-from-'+sources[from]}
 }
-export function searchUrl({from,to},date){
+export function kayakUrl({from,to},date){
  return 'https://www.za.kayak.com/flights/'+from+'-'+to+'/'+date+'?sort=bestflight_a'
+}
+
+export function skyscannerUrl({from,to},date){
+ const departure=date.slice(2).replaceAll('-','')
+ return `https://www.skyscanner.co.in/transport/flights/${from.toLowerCase()}/${to.toLowerCase()}/${departure}/?adultsv2=1&cabinclass=economy&rtn=0&currency=INR`
 }

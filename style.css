@@ -129,9 +129,15 @@ nav button{height:45px;font-size:14px}.filters,.summary{padding:10px 12px;gap:6p
 .leg a{color:var(--green);gap:3px;text-decoration:none;font-weight:750}
 .leg a:hover{text-decoration:underline}
 .leg a svg{width:14px;height:14px}
-.search{margin-top:9px;justify-content:flex-start}
+.search{margin-top:9px;flex-wrap:wrap;justify-content:flex-start}
 .search select{appearance:auto;background:white;width:auto;font-size:12px;padding:6px 8px}
-.search a{padding:7px 10px;border-radius:7px;background:var(--green);color:white}
+.search a{padding:7px 10px;border-radius:7px;background:var(--green);color:white;justify-content:center;min-height:34px}
+.search a+a{color:var(--green);background:white;border:1px solid #99c4b8}
+.leg>div{container-type:inline-size}
+@container(max-width:330px){
+ .search select{width:100%;min-height:34px}
+ .search a{flex:1}
+}
 .leg p{margin:5px 0 0;color:#506968;font-size:11px}
 .leg .warning,.connection .legHead a{color:#904900;font-weight:700}
 .road,.stay{background:#faf8ef;color:#725618}
