@@ -11,9 +11,12 @@ import {initialPlan,itinerary,read,store,matchDay,short,shift} from './planner'
 import {Timeline,Hotel,Dialog,RouteManager,Budget} from './Planning.jsx'
 import './planner.css'
 import {Places} from './Places.jsx'
+import {HotelDirectory,HotelCredit,useHotels} from './HotelDirectory.jsx'
+import {emptySearch} from './hotels.js'
 import {coordinates,position,onDate} from './places.js'
 import {Map,Globe} from 'lucide-react'
 import './explore.css'
+import './hotels.css'
 const Explore=React.lazy(()=>import('./Explore.jsx'))
 const noPlaces=[]
 
@@ -36,6 +39,8 @@ function App(){
  const focus=today&&today.stay
  const [explore,mode]=useState(()=>read('explore2027',false))
  const [placesTab,showPlaces]=useState(false)
+ const directory=useHotels(explore)
+ const [hotelTab,showDirectory]=useState(false)
  const [target,aim]=useState(null)
  const [draft,setDraft]=useState(null)
  const [nearby,setNearby]=useState([])
@@ -47,17 +52,56 @@ function App(){
  useEffect(()=>{store('explore2027',explore)},[explore])
  useEffect(()=>{store('hidePlaces2027',hidden)},[hidden])
  function switchTab(which){
+   showDirectory(which==='hotels')
+   if(which!=='hotels'&&hotelTab){
+     directory.filter(emptySearch)
+     directory.setCustom(null)
+   }
    showPlaces(which==='places')
    tab(which==='trip')
    if(which!=='places'){aim(null);setDraft(null);setPlaceFilter('')}
    else{select(null);mode(true)}
+ }
+ function changeHotels(patch){
+   const filters={...directory.filters,...patch}
+   directory.filter(filters)
+   if('city' in patch||(!filters.area&&('radius' in patch||patch.query===''))){
+     const v=filters.city
+     aim(v===''?{overview:true}:{point:venues[v].slice(2,4),v,range:filters.radius})
+   }else if(target?.hotel||target?.restore)aim(null)
+   list.current.scrollTop=0
+ }
+ function openDirectory(v,custom=null){
+   open(null);select(null);mode(true);switchTab('hotels')
+   directory.enable(true)
+   const suggested=active&&active.v===Number(v)&&v!=null&&!stays.some(s=>s.v===active.v)
+   directory.setCustom(custom||(suggested?suggestedStay(active.v,active):null))
+   changeHotels({...emptySearch,city:v==null?'':String(v)})
+ }
+ function toggleHotels(v){
+   if(!directory.enabled)return openDirectory(v)
+   directory.enable(false)
+   if(hotelTab)switchTab('matches')
+ }
+ function pickHotel(h){
+   if(h){
+     switchTab('hotels');select(null)
+     aim({point:h.point,hotel:h})
+   }else aim({restore:true})
+   list.current.scrollTop=0
+ }
+ const hotels={...directory,panel:hotelTab,chosen:target?.hotel,change:changeHotels,
+   pick:pickHotel,toggle:toggleHotels,open:openDirectory}
+ function showAtlas(){
+   if(hotelTab)switchTab('matches')
+   mode(false)
  }
  function locate(point){mode(true);aim({point})}
  function edit(place={}){
    switchTab('places')
    const {point,v,...rest}=place
    const initial={name:'',category:'Hotel',date:selected||'',coords:position(point),...rest}
-   if(initial.category==='Hotel'&&!initial.id&&!initial.until&&today?.stay.count){
+   if(initial.category==='Hotel'&&!initial.id&&!initial.until&&place.point==null&&today?.stay.count){
      initial.date=today.stay.arrival
      initial.until=today.stay.departure
    }
@@ -139,19 +183,20 @@ function App(){
  return <><header><div className="brand"><svg width="38" height="38" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#ffc748"/><g stroke="#092834" strokeWidth="2" fill="none" transform="rotate(36 20 20)"><path d="M16 1Q23 20 16 39M24 1Q31 20 24 39"/><path d="M20 1Q27 20 20 39" strokeDasharray="2 2"/></g></svg>Cricket Atlas</div>
  <div className="event">Men’s Cricket World Cup <b>2027</b></div>
  <div className="viewToggle" role="group" aria-label="Map view">
- <button aria-pressed={!explore} onClick={()=>mode(false)}><Globe/>Atlas</button>
+ <button aria-pressed={!explore} onClick={showAtlas}><Globe/>Atlas</button>
  <button aria-pressed={explore} onClick={()=>mode(true)}><Map/>Explore</button>
  </div>
  <div className="dates"><CalendarDays/>7 Oct – 21 Nov 2027</div>
  <button className="routeBtn" onClick={()=>switchTab(trip?'matches':'trip')}><Route/> My route <b>{ids.length}</b></button></header>
  <main><div className="workspace">
  {explore?<React.Suspense fallback={<div className="explore loading">Loading Explore…</div>}>
- <Explore {...{route,legs,travel,active,focus,choose,toggle,places:pins,current,focusPlace,draft,setDraft,edit,target,hidden,setNearby,placesTab}} back={()=>mode(false)}/>
+ <Explore {...{route,legs,travel,active,focus,choose,toggle,places:pins,current,focusPlace,draft,setDraft,edit,target,hidden,setNearby,placesTab,hotels}} back={showAtlas}/>
  </React.Suspense>:<MapView {...{route,active,choose,toggle,travel,legs,focus,openHotel,showLeg,places:pins,hidden,hide,focusPlace}}/>}
  {days.length>0&&<Timeline key={days[0].date} {...{journey,onDay,selected}}/>}
  </div>
- <aside><nav><button className={!trip&&!placesTab?'current':''} onClick={()=>switchTab('matches')}><CalendarDays/>Matches</button><button className={trip?'current':''} onClick={()=>switchTab('trip')}><Route/>My route <b>{ids.length}</b></button><button className={placesTab?'current':''} onClick={()=>switchTab('places')}><MapPin/>Places {places.length>0&&<b>{places.length}</b>}</button></nav>
- {placesTab?null:trip?<div className="summary"><b>{ids.length} stops · {journey.km.toLocaleString()} km direct</b><button className="switch" role="switch" aria-checked={travel} onClick={()=>setTravel(!travel)}>Travel options <span/></button></div>:
+ <aside><nav className={explore?'exploreNav':''}><button className={!trip&&!placesTab&&!hotelTab?'current':''} onClick={()=>switchTab('matches')}><CalendarDays/>Matches</button><button className={trip?'current':''} onClick={()=>switchTab('trip')}><Route/>My route <b>{ids.length}</b></button><button className={placesTab?'current':''} onClick={()=>switchTab('places')}><MapPin/>Places {places.length>0&&<b>{places.length}</b>}</button>
+ {explore&&<button className={hotelTab?'current':''} aria-label="Browse hotels" onClick={()=>openDirectory((active||focus)?.v)}><BedDouble/>Hotels</button>}</nav>
+ {placesTab||hotelTab?null:trip?<div className="summary"><b>{ids.length} stops · {journey.km.toLocaleString()} km direct</b><button className="switch" role="switch" aria-checked={travel} onClick={()=>setTravel(!travel)}>Travel options <span/></button></div>:
  <div className="filters">{dropdown(team,filter,'All teams',teams)}{dropdown(venue,where,'All venues',venues.map(v=>v[0]))}{dropdown(stage,phase,'All stages',Object.fromEntries(['Group stage','Super 7','Knockouts'].map(t=>[t,t])))}</div>}
  {trip&&<div className="planTools">
   <button onClick={()=>openHotel(null)} disabled={!ids.length}><BedDouble/>Hotels</button>
@@ -160,7 +205,7 @@ function App(){
  </div>}
  {storageError&&<p role="alert">Browser storage unavailable. Changes may be lost on reload.</p>}
  <div className="list" ref={list}>
- {placesTab?<Places {...{places,placeFilter,setPlaceFilter,draft,setDraft,locate,days,edit,remove,reorder,selected,hidden,hide,nearby,explore,focusPlace,current}} save={savePlace} unit={plan.budget?.unit||'INR'}/>:<>
+ {hotelTab?<HotelDirectory {...{hotels,stays,selected,places,edit,focusPlace}}/>:placesTab?<Places {...{places,placeFilter,setPlaceFilter,draft,setDraft,locate,days,edit,remove,reorder,selected,hidden,hide,nearby,explore,focusPlace,current}} save={savePlace} unit={plan.budget?.unit||'INR'}/>:<>
  {!shown.length&&<div className="empty">{trip?<Route/>:<SlidersHorizontal/>}<h3>{trip?'Plan your route':'No matching fixtures'}</h3>{trip?'Use + beside a match to add a stop.':'Try another team, venue or stage.'}<button onClick={()=>{tab(false);where('');filter('');phase('')}}>Show all matches</button></div>}
  {shown.map((g,i)=>{
  const selected=ids.includes(g.id)
@@ -180,10 +225,10 @@ function App(){
  <button className={'add '+(selected?'added':'')} title={(selected?'Remove ':'Add ')+g.title+' · '+g.date} onClick={()=>toggle(g)}>{trip?<X/>:selected?<Check/>:<Plus/>}</button>
  </article></React.Fragment>})}</>}
  </div>
- <footer>{placesTab?'Saved in this browser':trip&&travel?'Routes checked Dec 2026 · Times may change':'South Africa only'} <a href={source} target="_blank" rel="noreferrer">ICC schedule <ArrowUpRight/></a></footer>
+ <footer>{hotelTab?<HotelCredit date={directory.date}/>:<>{placesTab?'Saved in this browser':trip&&travel?'Routes checked Dec 2026 · Times may change':'South Africa only'} <a href={source} target="_blank" rel="noreferrer">ICC schedule <ArrowUpRight/></a></>}</footer>
  </aside></main>
  {modal&&<Dialog title={modal.type} close={()=>open(null)}>
- {modal.type==='Hotels'&&<Hotel addPlace={place=>{open(null);edit(place)}} {...{plan,update}} cityOnly={modal.v!=null} stays={modal.v==null?stays:stays.some(s=>s.v===modal.v)?stays.filter(s=>s.v===modal.v):[suggestedStay(modal.v,active)]}/>}
+ {modal.type==='Hotels'&&<Hotel onMap={stay=>openDirectory(stay.v,stay)} addPlace={place=>{open(null);edit(place)}} {...{plan,update}} cityOnly={modal.v!=null} stays={modal.v==null?stays:stays.some(s=>s.v===modal.v)?stays.filter(s=>s.v===modal.v):[suggestedStay(modal.v,active)]}/>}
  {modal.type==='Budget'&&<Budget places={places} budget={plan.budget} update={update}/>}
  {modal.type==='Save & compare'&&<RouteManager {...{plan,saved,load}} save={setSaved}/>}
  </Dialog>}

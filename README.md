@@ -10,7 +10,7 @@ The [ICC schedule](https://www.icc-cricket.com/tournaments/cricketworldcup/news/
 
 Use Node.js 24 and run `npm ci`, then `npm run dev`. For a production build use `npm run build` and serve the dist folder over HTTP. The release ZIP contains the built site. After extracting it, run `python3 -m http.server 8000` inside that folder and open http://localhost:8000.
 
-Run `node --test *.test.js` for the planner and place tests. With the dev server on port 5173 and Google Chrome installed, run `node check.mjs` and `node explore-check.mjs` for desktop and mobile checks. The Explore checks use live street tiles.
+Run `node --test *.test.js` for the planner and place tests. With the dev server on port 5173 and Google Chrome installed, run `node check.mjs`, `node explore-check.mjs` and `node hotel-check.mjs` for desktop and mobile checks. The Explore checks use live street tiles.
 
 Map boundaries from [amCharts](https://www.amcharts.com/). Flags from [flag-icons](https://github.com/lipis/flag-icons). Their license files are in public.
 
@@ -22,6 +22,22 @@ Map boundaries from [amCharts](https://www.amcharts.com/). Flags from [flag-icon
 - **Add place** lets you tap a location, enter latitude and longitude or paste a Google Maps link. A full link with explicit pin coordinates fills the location. A short link or a link with only a camera position can be saved as a bookmark. Add a pin manually to use directions or see the distance to the nearest ground.
 - Add dates, notes, status and a total cost. The timeline shows hotel nights through the night before checkout. Every entered cost counts once toward the budget, including shortlisted options. Leave cost blank for alternatives you want to exclude.
 - Filtering by category narrows the list and pins while Places is open. **Hide pins** and the **Saved places** layer in Atlas control the same setting. The browser remembers the selected map view and pin visibility. Saved route copies include places.
+
+## Hotels on the map
+
+Select **Explore → Hotels** to search the local hotel directory. The map remembers whether the hotel layer is on. The Hotels tab reopens the full list. The overview shows the number of hotels at each venue. Pick a city or click a count to zoom in. Purple markers with numbers expand into smaller groups and individual hotels.
+
+- Search hotel names, addresses, cities and stadiums. Filter by 1, 3, 5 or 10 km from a ground. Distances are straight-line estimates. **Search area** restricts results to the visible map and updates when you pan or zoom. **Clear filters** restores the entire directory.
+- Select a hotel on the map or in the list to see details and open directions. **Save to trip** opens an editable place with the hotel location and any applicable itinerary dates. Saved places stay in this browser.
+- **My route → Hotels → View on map** carries the selected check-in, check-out and guest count into Booking.com searches. To compare different visits to the same city, open the map from the relevant stay. The local directory has no live prices or availability.
+
+### Hotel data and refresh
+
+The [hotel directory](public/hotels.json) contains data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via [Geofabrik South Africa](https://download.geofabrik.de/africa/south-africa.html). The directory is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The snapshot date is stored in the JSON file. Coverage depends on what contributors have mapped. Addresses, websites and phone numbers may be missing or outdated.
+
+The export includes points and building centres within 10 km of each venue tagged `tourism=hotel`, plus named `building=hotel` features without another tourism classification. It merges same-name entries within 100 metres and nearby point/outline pairs with matching name variants or a missing name. Unidentified hotels still appear with a pin and distance. The browser loads this file from the site when hotels are enabled. Hotel search runs locally and requires no API credentials.
+
+To refresh, download the latest South Africa OSM PBF from Geofabrik. In a Python virtual environment, install `osmium==4.4.0`. From the project directory run `python scripts/build-hotels.py /path/to/south-africa-latest.osm.pbf`, then `node --test *.test.js`. Only the generated JSON belongs in the deployed site.
 
 ## Travel options
 

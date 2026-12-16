@@ -50,7 +50,7 @@ export function Dialog({title,close,children}){
   </div>
  </dialog>
 }
-function StaySearch({stay,addPlace}){
+function StaySearch({stay,addPlace,onMap}){
  const {v,arrival,departure}=stay
  const [start,checkIn]=useState(arrival)
  const [end,checkOut]=useState(departure>arrival?departure:shift(arrival,1))
@@ -70,13 +70,14 @@ function StaySearch({stay,addPlace}){
    <button onClick={()=>{checkIn(arrival);checkOut(departure>arrival?departure:shift(arrival,1))}}>Reset</button>
   </div>
   <div className="bookingLinks">
+   {ok&&<button type="button" onClick={()=>onMap({v,arrival:start,departure:end,adults})}>View on map</button>}
    {ok?<a className="primary" href={hotelLink(v,start,end,adults)} target="_blank" rel="noopener noreferrer">Booking.com · {count(nights(start,end),'night')} <ArrowUpRight/></a>:<b role="alert">Choose a check-out after check-in.</b>}
    <a href={mapsLink('Hotels near '+venues[v][1]+', '+hotelCity(v))} target="_blank" rel="noopener noreferrer">Near stadium <ArrowUpRight/></a>
    {ok&&<button type="button" onClick={()=>addPlace({category:'Hotel',date:start,until:end,v})}>Add hotel</button>}
   </div>
  </section>
 }
-export function Hotel({stays,plan,update,cityOnly,addPlace}){
+export function Hotel({stays,plan,update,cityOnly,addPlace,onMap}){
  return <>
   {!cityOnly&&<div className="paddingDays">
    {['early','late'].map((k,i)=><label key={k}>{i?'Nights after last match':'Nights before first match'}
@@ -86,7 +87,7 @@ export function Hotel({stays,plan,update,cityOnly,addPlace}){
    </label>)}
   </div>}
   <p className="intro">Stay dates follow your transfers. Adjust individual search dates below without changing the itinerary. Check rates and availability on Booking.com for one room.</p>
-  {stays.map(s=><StaySearch addPlace={addPlace} key={[s.i,s.arrival,s.departure].join('.')} stay={s}/>)}
+  {stays.map(s=><StaySearch onMap={onMap} addPlace={addPlace} key={[s.i,s.arrival,s.departure].join('.')} stay={s}/>)}
  </>
 }
 const categories=['Flights','Hotels','Road transfers','Match tickets','Other']

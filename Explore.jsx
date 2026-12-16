@@ -1,13 +1,15 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import maplibregl from 'maplibre-gl'
+import Supercluster from 'supercluster'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import {Maximize,MapPinPlus,ArrowUpRight,X,MapPin} from 'lucide-react'
+import {BedDouble,Maximize,MapPinPlus,ArrowUpRight,X,MapPin} from 'lucide-react'
 import {venues} from './data'
 import {flight} from './planner'
 import {coordinates,groupFor,position} from './places.js'
 import {SymbolPin} from './Places.jsx'
 import {labelPlacer} from './labels.js'
+import {savedHotel} from './hotels.js'
 
 const style='https://tiles.openfreemap.org/styles/bright'
 const pointFor=i=>venues[i].slice(2,4)
@@ -39,8 +41,16 @@ function positionLabels(host){
    return [r.left-area.left,r.top-area.top,r.width,r.height]
  }
  const occupied=[...host.parentElement.querySelectorAll('.groundPin,.customPin,.draftPin,.customPin small,.exploreTools,.exploreDetail,.pinHint,.maplibregl-ctrl')].map(rect)
- const place=labelPlacer(area.width,area.height,occupied,radius)
+ // Keep clickable hotel markers clear of stadiums and controls. The
+ // wrapper stays at the true coordinate when its button is displaced.
+ const arrange=labelPlacer(area.width,area.height,occupied,radius+2)
  const positions=[]
+ for(const button of host.querySelectorAll('.hotelPin')){
+   const [left,top,w,h]=rect(button.parentElement)
+   const [a,b]=arrange(left+w/2,top+h/2,w,h,[left,top])
+   positions.push([button,Math.round(a-left),Math.round(b-top)])
+ }
+ const place=labelPlacer(area.width,area.height,occupied,radius)
  for(const label of host.querySelectorAll('.venueLabel')){
    const [left,top,w,h]=rect(label.parentElement)
    const x=left+w/2,y=top+h/2
@@ -48,13 +58,18 @@ function positionLabels(host){
    const [,,width,height]=rect(label)
    const side=Number(label.dataset.side)
    const gap=Math.max(radius,w/2+5)
-   const preferred=[side>0?x+gap:x-width-gap,y-height/2]
+   const preferred=side===0?[x-width/2,y+radius]:[side>0?x+gap:x-width-gap,y-height/2]
    const [a,b]=place(x,y,width,height,preferred)
    positions.push([label,Math.round(a-left),Math.round(b-top)])
  }
  for(const [label,x,y] of positions){
    const transform='translate('+x+'px, '+y+'px)'
-   if(label.style.transform!==transform)label.style.transform=transform
+   if(label.style.transform===transform)continue
+   label.style.transform=transform
+   if(label.classList.contains('hotelPin')){
+     label.parentElement.style.setProperty('--leader',Math.hypot(x,y)+'px')
+     label.parentElement.style.setProperty('--angle',Math.atan2(y,x)+'rad')
+   }
  }
 }
 function fit(map,points){
@@ -84,6 +99,40 @@ function Pin({map,point,children,offset=0}){
  },[element,map,point[0],point[1],offset])
  return createPortal(children,element)
 }
+function fitHotels(map,center,km){
+ const box=maplibregl.LngLatBounds.fromLngLat(new maplibregl.LngLat(...center),km*1000)
+ map.fitBounds(box,{padding:{top:64,left:27,right:46,bottom:36},duration:400,maxZoom:16})
+}
+
+function HotelPins({map,hotels,view}){
+ const {results,pick,chosen}=hotels
+ const pointFeature=h=>({type:'Feature',geometry:{type:'Point',coordinates:h.point},properties:{hotel:h}})
+ const index=React.useMemo(()=>{
+   const features=results.filter(h=>h!==chosen).map(pointFeature)
+   return new Supercluster({radius:46,maxZoom:18}).load(features)
+ },[results,chosen])
+ const clusters=index.getClusters(view.bounds,view.zoom)
+ if(chosen&&results.includes(chosen)&&map.getBounds().contains(chosen.point))clusters.push(pointFeature(chosen))
+ return clusters.map(({id,properties,geometry})=>{
+   const {hotel,point_count:count}=properties
+   const point=geometry.coordinates
+   const active=hotel&&hotel===chosen
+   const name=hotel?.name||'Unnamed hotel'
+   return <Pin key={hotel?.id||'group'+id} map={map} point={point}>
+     <button className={'hotelPin '+(count?'group':'')+(active?' selected':'')}
+      title={count?count+' hotels':name} aria-label={count?'Zoom to '+count+' hotels':'Inspect '+name}
+      onClick={e=>{
+       e.stopPropagation()
+       if(count)map.easeTo({center:point,zoom:index.getClusterExpansionZoom(id),duration:400})
+       else pick(hotel)
+      }}>
+      <BedDouble/>{count||null}
+      {!count&&<span>{name}</span>}
+     </button>
+   </Pin>
+ })
+}
+
 function lines(route,legs,travel){
  return {type:'FeatureCollection',features:legs.flatMap((l,i)=>{
    if(l.type==='stay')return []
@@ -109,14 +158,21 @@ function pois(map){
  }
  return [...items.values()].sort((a,b)=>a.distance-b.distance)
 }
-export default function Explore({route,legs,travel,active,focus,choose,toggle,places,current,focusPlace,draft,setDraft,edit,target,hidden,setNearby,back,placesTab}){
+export default function Explore({route,legs,travel,active,focus,choose,toggle,places,current,focusPlace,draft,setDraft,edit,target,hidden,setNearby,back,placesTab,hotels}){
  const host=useRef()
+ const previousView=useRef()
  const [map,ready]=useState(null)
  const [problem,error]=useState('')
  const [closePins,spread]=useState(true)
  const [street,showGround]=useState(false)
  const [retry,reload]=useState(0)
  const [town,city]=useState('')
+ const [view,setView]=useState(null)
+ const overview=!view||view.zoom<9
+ const showHotels=hotels.enabled&&!draft
+ const hotelDuplicates=React.useMemo(()=>new Set(
+   hotels.panel?hotels.results.map(h=>savedHotel(h,places)).filter(Boolean):[]
+ ),[hotels.panel,hotels.results,places])
  const latest=useRef()
  const routeKey=route.map(g=>g.id).join(',')
  const tripPoints=[...route.map(g=>pointFor(g.v)),...places.filter(p=>p.point&&!hidden).map(p=>p.point)]
@@ -178,7 +234,18 @@ export default function Explore({route,legs,travel,active,focus,choose,toggle,pl
    layout()
    map.on('render',layout)
    return ()=>map.off('render',layout)
- },[map,route,street,closePins,places,hidden,draft,active,current])
+ },[map,route,street,closePins,places,hidden,draft,active,current,hotels.counts,overview,view])
+ useEffect(()=>{
+   if(!map||!showHotels)return
+   const update=()=>{
+     const bounds=map.getBounds().toArray().flat()
+     hotels.setBounds(bounds)
+     setView({bounds,zoom:Math.floor(map.getZoom())})
+   }
+   update()
+   map.on('moveend',update)
+   return ()=>map.off('moveend',update)
+ },[map,showHotels,hotels.setBounds])
  useEffect(()=>{
    if(!map)return
    map.getSource('atlas-legs').setData(lines(route,legs,travel))
@@ -194,15 +261,41 @@ export default function Explore({route,legs,travel,active,focus,choose,toggle,pl
  // Clearing a preview should leave the street view in place for pinning.
  useEffect(()=>{
    if(!map)return
-   if(target){
+   if(target?.restore&&previousView.current){
+     const {center,zoom,town}=previousView.current
+     city(town)
+     map.easeTo({center,zoom,duration:400})
+     previousView.current=null
+   }else if(target?.overview){
+     city('')
+     fit(map,bounds)
+   }else if(target?.range){
+     city(target.v)
+     fitHotels(map,target.point,target.range)
+   }else if(target?.hotel){
+     previousView.current??={center:map.getCenter(),zoom:map.getZoom(),town}
+     city(String(target.hotel.v))
+     map.easeTo({center:target.point,zoom:Math.max(17,map.getZoom()),duration:400})
+   }else if(target?.point){
      map.easeTo({center:target.point,zoom:Math.max(15,map.getZoom()),duration:450})
      city('')
-   }else if(venue!=null){
+   }else if(venue!=null&&!hotels.panel){
      city(String(venue))
      map.easeTo({center:pointFor(venue),zoom:14,duration:450})
    }
  },[map,venue,target])
+ useEffect(()=>{
+   if(!target?.hotel)previousView.current=null
+   if(!map||!hotels.panel||target?.hotel||target?.restore||hotels.filters.area||
+      !hotels.filters.query.trim()||!hotels.results.length)return
+   const timer=setTimeout(()=>fit(map,hotels.results.map(h=>h.point)),300)
+   return ()=>clearTimeout(timer)
+ },[map,target,hotels.panel,hotels.results,hotels.filters])
  function jump(v){
+   if(hotels.panel){
+     hotels.change({city:v,area:false})
+     return
+   }
    city(v)
    if(v==='')fit(map,bounds)
    else map.easeTo({center:pointFor(+v),zoom:14,duration:400})
@@ -215,21 +308,32 @@ export default function Explore({route,legs,travel,active,focus,choose,toggle,pl
         <option value="">South Africa</option>
         {venues.map(([name],i)=><option key={name} value={i}>{name}</option>)}
       </select>
-      {!draft&&<button className="solid" onClick={()=>edit()}><MapPinPlus/>Add place</button>}
+      {!draft&&<>
+       <button className="hotelToggle" aria-pressed={hotels.enabled} aria-label="Show hotels" title="Show hotels" onClick={()=>hotels.toggle(town||null)}><BedDouble/>Hotels</button>
+       <button className="solid" aria-label="Add place" title="Add place" onClick={()=>edit()}><MapPinPlus/><span>Add place</span></button>
+      </>}
       <button title="Fit route" aria-label="Fit route" onClick={fitTrip}><Maximize/></button>
     </div>
+    {showHotels&&!overview&&<HotelPins {...{map,hotels,view}}/>}
     {venues.map(([name,ground],i)=>{
      const stops=route.flatMap((g,j)=>g.v===i?[j+1]:[])
+     const count=showHotels&&overview?hotels.counts[i]:0
      const offset=closePins?[-12,12,-12,12][i]||0:0
      return <Pin key={name} map={map} point={pointFor(i)} offset={offset}>
        <button className={'groundPin '+(stops.length?'chosen ':'')+(venue===i?'watch':'')} title={ground+' · '+name} aria-label={'Explore '+name}
-        onClick={e=>{e.stopPropagation();if(draft)setDraft({...draft,coords:position(pointFor(i))});else choose(i)}}>
+        onClick={e=>{e.stopPropagation();if(draft)setDraft({...draft,coords:position(pointFor(i))});else if(hotels.panel)jump(String(i));else choose(i)}}>
         {stops.length?stops.join('·'):<MapPin/>}
-        <span className="venueLabel" data-side={i===1?-1:venues[i][4]||-1}>{street?ground:name}</span>
+        <span className="venueLabel" data-side={i===1?-1:count?venues[i][4]:venues[i][4]||-1}>{street?ground:name}
+         {count>0&&<b className="hotelCount" title={count+' hotels near '+ground} onClick={e=>{
+           e.stopPropagation()
+           if(hotels.panel)jump(String(i))
+           else hotels.open(i)
+         }}><BedDouble/>{count}</b>}
+        </span>
        </button>
      </Pin>
     })}
-    {!hidden&&places.filter(p=>p.point&&draft?.id!==p.id).map(p=>
+    {!hidden&&places.filter(p=>p.point&&draft?.id!==p.id&&!hotelDuplicates.has(p)).map(p=>
      <Pin key={p.id} point={p.point} map={map}>
       <button className={'customPin '+(current===p.id?'watch':'')} title={p.name} aria-label={'Show '+p.name} onClick={e=>{e.stopPropagation();if(!draft)focusPlace(p)}}>
        <SymbolPin category={p.category}/>{current===p.id&&<small>{p.name}</small>}
